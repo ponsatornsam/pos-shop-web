@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สมุดข้อมูลร้าน — Workbook</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1c2430;--muted:#64748b;--line:#e2e8f0;--brand:#0e7a5f;--brand-dark:#0a5c48;--brand-soft:#e7f4ef;--accent:#f59e0b;--danger:#dc2626;--ok:#15803d;--radius:10px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"Sarabun","IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px;}
+a{color:var(--brand);text-decoration:none;}
+a:hover{text-decoration:underline;}
+
+/* header */
+.topbar{background:var(--brand-dark);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.topbar h1{font-size:20px;flex:1;}
+.topbar .badge{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:99px;font-size:13px;}
+
+/* tabs */
+.tabs{display:flex;gap:4px;padding:12px 24px 0;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:52px;z-index:40;}
+.tabs button{padding:10px 18px;border:none;background:none;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted);font-family:inherit;}
+.tabs button.on{color:var(--brand-dark);font-weight:700;border-bottom-color:var(--brand);}
+.tabs button:hover{background:var(--brand-soft);}
+
+/* layout */
+.container{max-width:1200px;margin:0 auto;padding:20px 24px 80px;}
+.hidden{display:none!important;}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;margin-bottom:16px;}
+.card h3{font-size:17px;margin-bottom:12px;color:var(--brand-dark);}
+
+/* forms */
+.form-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;}
+.form-row>div{flex:1;min-width:160px;}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px;}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px;font-family:inherit;}
+input:focus,select:focus{outline:2px solid var(--brand);border-color:var(--brand);}
+input[type=number]{-moz-appearance:textfield;}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+
+/* buttons */
+.btn{padding:8px 18px;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-primary{background:var(--brand);color:#fff;}
+.btn-primary:hover{background:var(--brand-dark);}
+.btn-secondary{background:var(--line);color:var(--ink);}
+.btn-secondary:hover{background:#cbd5e1;}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover{background:#b91c1c;}
+.btn-sm{padding:5px 12px;font-size:13px;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
+
+/* tables */
+.table-wrap{overflow-x:auto;margin:12px 0;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th{background:#f1f5f9;text-align:left;padding:10px 12px;border:1px solid var(--line);font-size:13px;color:var(--muted);position:sticky;top:0;}
+td{padding:8px 12px;border:1px solid var(--line);vertical-align:top;}
+tr:nth-child(even) td{background:#fafbfc;}
+tr:hover td{background:var(--brand-soft);}
+tr.selected td{background:#dbeafe;}
+td input,td select{padding:4px 6px;font-size:13px;}
+th.asc::after{content:" ▲";font-size:11px;}
+th.desc::after{content:" ▼";font-size:11px;}
+
+/* KPI cards */
+.kpi-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;min-width:150px;flex:1;}
+.kpi .label{font-size:13px;color:var(--muted);}
+.kpi .value{font-size:24px;font-weight:700;color:var(--brand-dark);}
+.kpi .value.danger{color:var(--danger);}
+.kpi .value.warn{color:var(--accent);}
+
+/* chips */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.chip{padding:5px 14px;border:1px solid var(--line);border-radius:99px;font-size:13px;cursor:pointer;background:var(--card);font-family:inherit;}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand);}
+
+/* msg */
+.msg{padding:8px 14px;border-radius:6px;font-size:14px;margin-bottom:12px;}
+.msg.ok{background:#dcfce7;color:var(--ok);}
+.msg.err{background:#fee2e2;color:var(--danger);}
+
+/* search */
+.search-row{display:flex;gap:8px;margin-bottom:12px;align-items:center;}
+.search-row input{max-width:300px;}
+
+/* tooltip for low stock */
+.low-stock{background:#fef3c7!important;}
+.neg-stock{background:#fee2e2!important;}
+.profit-pos{color:var(--ok);}
+.profit-neg{color:var(--danger);}
+
+/* recipe lines */
+.recipe-line{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap;}
+.recipe-line select,.recipe-line input{flex:1;min-width:100px;}
+.recipe-line .remove{color:var(--danger);cursor:pointer;font-size:18px;padding:0 6px;}
+
+/* responsive */
+@media(max-width:768px){
+  .tabs{overflow-x:auto;flex-wrap:nowrap;}
+  .tabs button{white-space:nowrap;padding:10px 12px;font-size:14px;}
+  .kpi-row{flex-direction:column;}
+  .form-row{flex-direction:column;}
+}
+
+/* print */
+@media print{
+  .topbar,.tabs,.btn,.search-row,.msg,.no-print{display:none!important;}
+  .container{padding:0;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📊 สมุดข้อมูลร้าน</h1>
+  <span class="badge" id="dataStatus">ข้อมูลว่าง</span>
+  <button class="btn btn-sm btn-secondary" onclick="exportJSON()" title="ส่งออก JSON">📥 Export</button>
+  <label class="btn btn-sm btn-secondary" style="cursor:pointer;" title="นำเข้า JSON">
+    📤 Import
+    <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)">
+  </label>
+  <button class="btn btn-sm btn-primary" onclick="saveAll()">💾 บันทึก</button>
+  <button class="btn btn-sm" style="background:#1e40af;color:#fff;" onclick="fetchFromServer()" id="fetchBtn">🔄 ดึงจากเซิร์ฟเวอร์</button>
+</div>
+
+<div class="tabs" id="tabBar">
+  <button class="on" onclick="switchTab('dashboard')">📊 แดชบอร์ด</button>
+  <button onclick="switchTab('products')">🛒 สินค้า</button>
+  <button onclick="switchTab('ingredients')">🧪 วัตถุดิบ</button>
+  <button onclick="switchTab('recipes')">📋 สูตรเมนู</button>
+  <button onclick="switchTab('forecast')">📈 ยอดขาย</button>
+  <button onclick="switchTab('analysis')">💰 วิเคราะห์กำไร</button>
+</div>
+
+<div class="container">
+  <div id="msgBox" class="msg hidden"></div>
+
+  <!-- ========== DASHBOARD ========== -->
+  <div id="tab-dashboard">
+    <div class="kpi-row" id="kpiRow"></div>
+    <div class="card">
+      <h3>⚠️ สินค้าใกล้หมด / ติดลบ</h3>
+      <div class="table-wrap" id="lowStockTable"></div>
+    </div>
+    <div class="card">
+      <h3>⚠️ วัตถุดิบที่ต่ำกว่าจุดแจ้งเตือน</h3>
+      <div class="table-wrap" id="lowIngTable"></div>
+    </div>
+    <div class="card">
+      <h3>📋 สรุปสูตรเมนู利润率 (กำไรขั้นต้น)</h3>
+      <div class="table-wrap" id="dashRecipeTable"></div>
+    </div>
+  </div>
+
+  <!-- ========== PRODUCTS ========== -->
+  <div id="tab-products" class="hidden">
+    <div class="card">
+      <div class="chips" style="margin-bottom:12px;">
+        <button class="chip on" id="pTabSale" onclick="switchProductTab('sale')">🛒 สินค้าขาย</button>
+        <button class="chip" id="pTabIng" onclick="switchProductTab('ing')">🧪 วัตถุดิบ</button>
+      </div>
+      <!-- ฟอร์มสินค้า -->
+      <div id="pFormSale">
+        <h3>เพิ่ม / แก้ไขสินค้า</h3>
+        <div class="form-row">
+          <div><label>ชื่อสินค้า *</label><input id="pName" placeholder="เช่น ส้มโซดา"></div>
+          <div><label>รหัสสินค้า (SKU)</label><input id="pSku" placeholder="เช่น SK001"></div>
+          <div><label>หน่วยขาย</label><input id="pUnit" value="แก้ว" placeholder="แก้ว/ขวด/ชิ้น"></div>
+          <div><label>ประเภท</label>
+            <select id="pKind"><option value="sale">สินค้าขาย</option><option value="supply">วัสดุสิ้นเปลือง</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div><label>ราคาขาย (บาท)</label><input id="pPrice" type="number" step="0.01" value="0"></div>
+          <div><label>ต้นทุน (บาท/หน่วย)</label><input id="pCost" type="number" step="0.01" value="0"></div>
+          <div><label>จุดสั่งซื้อ</label><input id="pReorder" type="number" value="0"></div>
+          <div><label>สต็อกปัจจุบัน</label><input id="pStock" type="number" value="0"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="pSaveBtn" onclick="saveProduct()">➕ เพิ่มสินค้า</button>
+          <button class="btn btn-secondary" onclick="resetProductForm()">ล้างฟอร์ม</button>
+        </div>
+      </div>
+      <!-- ฟอร์มวัตถุดิบ (inline จากหน้าสินค้า) -->
+      <div id="pFormIng" style="display:none;">
+        <h3>เพิ่มวัตถุดิบใหม่</h3>
+        <div class="form-row">
+          <div><label>ชื่อวัตถุดิบ *</label><input id="pIngName" placeholder="เช่น น้ำส้มเขียวหวาน"></div>
+          <div><label>หน่วยสต็อก</label>
+            <select id="pIngUnitStock"><option value="ml">มิลลิลิตร (ml)</option><option value="oz">ออนซ์ (oz)</option><option value="g">กรัม (g)</option><option value="กิโล">กิโลกรัม</option><option value="ช้อนชา">ช้อนชา</option><option value="ลิตร">ลิตร</option><option value="ขวด">ขวด</option></select>
+          </div>
+          <div><label>หน่วยซื้อ</label>
+            <select id="pIngUnitBuy"><option value="ขวด">ขวด</option><option value="ลัง">ลัง</option><option value="ถุง">ถุง</option><option value="kg">kg</option><option value="ลิตร">ลิตร</option><option value="กล่อง">กล่อง</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div><label>จำนวนต่อหน่วยซื้อ</label><input id="pIngPer" type="number" step="0.01" value="760"></div>
+          <div><label>ราคาซื้อ (บาท)</label><input id="pIngPrice" type="number" step="0.01" value="0"></div>
+          <div><label>สต็อกปัจจุบัน</label><input id="pIngStock" type="number" step="0.01" value="0"></div>
+          <div><label>แจ้งเตือนเมื่อต่ำกว่า</label><input id="pIngAlert" type="number" step="0.01" value="0"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveIngredientFromProducts()">➕ เพิ่มวัตถุดิบ</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('pIngName').value=''">ล้างฟอร์ม</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="search-row">
+        <input id="pSearch" placeholder="ค้นหาชื่อสินค้า..." oninput="renderProducts()">
+        <select id="pFilter" onchange="renderProducts()" style="max-width:180px;">
+          <option value="all">ทั้งหมด</option>
+          <option value="sale">สินค้าขาย</option>
+          <option value="supply">วัสดุ</option>
+          <option value="low">ใกล้หมด</option>
+        </select>
+        <button class="btn btn-sm btn-secondary" onclick="exportSheet('products')">📥 Export Excel</button>
+      </div>
+      <div class="table-wrap"><table id="productsTable"><thead><tr>
+        <th onclick="sortTable('products',0)">ชื่อ</th>
+        <th onclick="sortTable('products',8)">รหัส</th>
+        <th onclick="sortTable('products',1)">ประเภท</th>
+        <th onclick="sortTable('products',2)">หน่วย</th>
+        <th onclick="sortTable('products',3)">ราคาขาย</th>
+        <th onclick="sortTable('products',4)">ต้นทุน</th>
+        <th onclick="sortTable('products',5)">กำไร</th>
+        <th onclick="sortTable('products',6)">สต็อก</th>
+        <th onclick="sortTable('products',7)">จุดสั่ง</th>
+        <th>สูตร</th>
+        <th>จัดการ</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ========== INGREDIENTS ========== -->
+  <div id="tab-ingredients" class="hidden">
+    <div class="card">
+      <div class="chips" style="margin-bottom:12px;">
+        <button class="chip on" id="iTabIng" onclick="switchIngTab('ing')">🧪 วัตถุดิบ</button>
+        <button class="chip" id="iTabSale" onclick="switchIngTab('sale')">🛒 สินค้าขาย</button>
+      </div>
+      <!-- ฟอร์มวัตถุดิบ -->
+      <div id="iFormIng">
+      <div class="form-row">
+        <div><label>ชื่อวัตถุดิบ *</label><input id="iName" placeholder="เช่น น้ำส้มเขียวหวาน"></div>
+        <div><label>หน่วยสต็อก</label>
+          <select id="iUnitStock"><option value="ml">มิลลิลิตร (ml)</option><option value="oz">ออนซ์ (oz)</option><option value="g">กรัม (g)</option><option value="กิโล">กิโลกรัม</option><option value="ช้อนชา">ช้อนชา</option><option value="ลิตร">ลิตร</option><option value="ขวด">ขวด</option></select>
+        </div>
+        <div><label>หน่วยซื้อ</label>
+          <select id="iUnitBuy"><option value="ขวด">ขวด</option><option value="ลัง">ลัง</option><option value="ถุง">ถุง</option><option value="kg">kg</option><option value="ลิตร">ลิตร</option><option value="กล่อง">กล่อง</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div><label>จำนวนต่อหน่วยซื้อ</label><input id="iPer" type="number" step="0.01" value="760" title="เช่น ขวดละ 760 ml"></div>
+        <div><label>ราคาซื้อ (บาท)</label><input id="iPrice" type="number" step="0.01" value="0"></div>
+        <div><label>สต็อกปัจจุบัน</label><input id="iStock" type="number" step="0.01" value="0"></div>
+        <div><label>แจ้งเตือนเมื่อต่ำกว่า</label><input id="iAlert" type="number" step="0.01" value="0"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="iSaveBtn" onclick="saveIngredient()">➕ เพิ่มวัตถุดิบ</button>
+        <button class="btn btn-secondary" onclick="resetIngForm()">ล้างฟอร์ม</button>
+      </div>
+      </div>
+      <!-- ฟอร์มสินค้าขาย (inline จากหน้าวัตถุดิบ) -->
+      <div id="iFormSale" style="display:none;">
+        <h3>เพิ่มสินค้าขายใหม่</h3>
+        <div class="form-row">
+          <div><label>ชื่อสินค้า *</label><input id="iAddName" placeholder="เช่น ส้มโซดา"></div>
+          <div><label>รหัสสินค้า (SKU)</label><input id="iAddSku" placeholder="เช่น SK001"></div>
+          <div><label>หน่วยขาย</label><input id="iAddUnit" value="แก้ว" placeholder="แก้ว/ขวด/ชิ้น"></div>
+          <div><label>ประเภท</label>
+            <select id="iAddKind"><option value="sale">สินค้าขาย</option><option value="supply">วัสดุสิ้นเปลือง</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div><label>ราคาขาย (บาท)</label><input id="iAddPrice" type="number" step="0.01" value="0"></div>
+          <div><label>ต้นทุน (บาท/หน่วย)</label><input id="iAddCost" type="number" step="0.01" value="0"></div>
+          <div><label>จุดสั่งซื้อ</label><input id="iAddReorder" type="number" value="0"></div>
+          <div><label>สต็อกปัจจุบัน</label><input id="iAddStock" type="number" value="0"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveProductFromIngredients()">➕ เพิ่มสินค้า</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('iAddName').value=''">ล้างฟอร์ม</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="search-row">
+        <input id="iSearch" placeholder="ค้นหาชื่อวัตถุดิบ..." oninput="renderIngredients()">
+        <button class="btn btn-sm btn-secondary" onclick="exportSheet('ingredients')">📥 Export Excel</button>
+      </div>
+      <div class="table-wrap"><table id="ingredientsTable"><thead><tr>
+        <th onclick="sortTable('ing',0)">ชื่อ</th>
+        <th onclick="sortTable('ing',1)">หน่วยสต็อก</th>
+        <th onclick="sortTable('ing',2)">หน่วยซื้อ</th>
+        <th onclick="sortTable('ing',3)">ต่อหน่วยซื้อ</th>
+        <th onclick="sortTable('ing',4)">ราคาซื้อ</th>
+        <th onclick="sortTable('ing',5)">ต้นทุน/หน่วยสต็อก</th>
+        <th onclick="sortTable('ing',6)">สต็อก</th>
+        <th onclick="sortTable('ing',7)">แจ้งเตือน</th>
+        <th>จัดการ</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ========== RECIPES ========== -->
+  <div id="tab-recipes" class="hidden">
+    <div class="card">
+      <h3>เลือกเมนูเพื่อแก้สูตร</h3>
+      <div class="search-row">
+        <select id="rProduct" onchange="loadRecipe()" style="max-width:350px;">
+          <option value="">-- เลือกสินค้าขาย --</option>
+        </select>
+        <button class="btn btn-sm btn-secondary" onclick="exportSheet('recipes')">📥 Export Excel</button>
+      </div>
+    </div>
+    <div class="card" id="recipeEditor" style="display:none;">
+      <h3>สูตร: <span id="rProductName"></span></h3>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">เพิ่มวัตถุดิบที่ใช้ในสูตรนี้ ระบบจะคำนวณต้นทุนและกำไรอัตโนมัติ</p>
+      <div id="recipeLines"></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="addRecipeLine()">➕ เพิ่มวัตถุดิบ</button>
+        <button class="btn btn-primary" onclick="saveRecipe()">💾 บันทึกสูตร</button>
+        <button class="btn btn-danger btn-sm" onclick="clearRecipe()">🗑️ ล้างสูตรทั้งหมด</button>
+      </div>
+      <div id="recipeSummary" style="margin-top:12px;"></div>
+    </div>
+    <div class="card">
+      <h3>สรุปสูตรทั้งหมด</h3>
+      <div class="table-wrap" id="allRecipesTable"></div>
+    </div>
+  </div>
+
+  <!-- ========== FORECAST ========== -->
+  <div id="tab-forecast" class="hidden">
+    <div class="card">
+      <h3>คาดการณ์ยอดขายรายวัน (ต่อสัปดาห์)</h3>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">ใส่จำนวนขายต่อวัน ระบบจะคำนวณการใช้วัตถุดิบและต้นทุนรวมอัตโนมัติ</p>
+      <div class="search-row">
+        <button class="btn btn-sm btn-primary" onclick="generateForecast()">🔄 คำนวณการใช้</button>
+        <button class="btn btn-sm btn-secondary" onclick="exportSheet('forecast')">📥 Export Excel</button>
+      </div>
+      <div class="table-wrap"><table id="forecastTable"><thead><tr>
+        <th>เมนู</th>
+        <th>จ.</th><th>อ.</th><th>พ.</th><th>พฤ.</th><th>ศ.</th><th>ส.</th><th>อา.</th>
+        <th>รวม/สัปดาห์</th>
+        <th>ต้นทุน/แก้ว</th>
+        <th>ต้นทุน/สัปดาห์</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card" id="usageSummary" style="display:none;">
+      <h3>📦 วัตถุดิบที่ต้องสั่งซื้อ (สัปดาห์)</h3>
+      <div class="table-wrap" id="usageTable"></div>
+    </div>
+  </div>
+
+  <!-- ========== ANALYSIS ========== -->
+  <div id="tab-analysis" class="hidden">
+    <div class="card">
+      <h3>💰 วิเคราะห์กำไร</h3>
+      <div class="kpi-row" id="analysisKpi"></div>
+    </div>
+    <div class="card">
+      <h3>กำไรขั้นต้นตามเมนู</h3>
+      <div class="table-wrap" id="profitTable"></div>
+    </div>
+    <div class="card">
+      <h3>📊 จำลองสถานการณ์</h3>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">เปลี่ยนจำนวนขายต่อวันเพื่อดูผลกระทบต่อกำไร</p>
+      <div class="form-row">
+        <div><label>จำนวนขาย/วัน (คูณ)</label><input id="simMultiplier" type="number" step="0.1" value="1" oninput="runSimulation()"></div>
+        <div><label>ต้นทุนวัตถุดิบ +%</label><input id="simCostUp" type="number" step="1" value="0" oninput="runSimulation()"></div>
+        <div><label>ราคาขาย -%</label><input id="simPriceDown" type="number" step="1" value="0" oninput="runSimulation()"></div>
+      </div>
+      <div class="table-wrap" id="simTable"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== DATA ========== */
+const LS_KEY = "workbook_data";
+let D = loadData();
+
+function defaultData() {
+  return { products: [], ingredients: [], recipes: [], forecast: {} };
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return defaultData();
+}
+
+function saveAll(silent) {
+  localStorage.setItem(LS_KEY, JSON.stringify(D));
+  updateStatus();
+  if (!silent) showMsg("💾 บันทึกข้อมูลแล้ว", "ok");
+}
+
+function updateStatus() {
+  const n = D.products.length + D.ingredients.length;
+  document.getElementById("dataStatus").textContent =
+    n > 0 ? `${D.products.length} สินค้า · ${D.ingredients.length} วัตถุดิบ · ${Object.keys(D.forecast).length} เมนูทำนาย` : "ข้อมูลว่าง";
+}
+
+function showMsg(text, type = "ok") {
+  const el = document.getElementById("msgBox");
+  el.textContent = text;
+  el.className = "msg " + type;
+  el.classList.remove("hidden");
+  setTimeout(() => el.classList.add("hidden"), 4000);
+}
+
+/* ========== EXPORT / IMPORT JSON ========== */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(D, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `workbook-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showMsg("📥 ส่งออก JSON แล้ว");
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (imported.products) D.products = imported.products;
+      if (imported.ingredients) D.ingredients = imported.ingredients;
+      if (imported.recipes) D.recipes = imported.recipes;
+      if (imported.forecast) D.forecast = imported.forecast;
+      saveAll(true);
+      renderAll();
+      showMsg(`📤 นำเข้าสำเร็จ: ${D.products.length} สินค้า, ${D.ingredients.length} วัตถุดิบ`);
+    } catch (err) {
+      showMsg("❌ ไฟล์ JSON ไม่ถูกต้อง", "err");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+}
+
+/* ========== MOCK DATA ========== */
+function generateMockData() {
+  if (D.products.length > 0 && !confirm("จะสร้างข้อมูลทดสอบทับข้อมูลเดิม? (ข้อมูลเดิมจะหายไป)")) return;
+
+  const cats = {
+    drinks: ["ส้มโซดา", "น้ำมะนาวโซดา", "ชาเขียวโซดา", "ลิ้นจี่โซดา", "บลูฮาวายโซดา", "ลิ้นจี่นมสด",
+             "ชาเขียวนมสด", "โกโก้ร้อน", "กาแฟโบราณ", "ชาเย็น"],
+    cups: ["แก้ว 16 oz", "แก้ว 22 oz", "ฝาแก้ว 16 oz", "หลอดแดง", "หลอดดำ", "แก้วกระดาษ 8 oz"],
+  };
+
+  const ings = [
+    { name: "น้ำส้มเขียวหวาน", unit_stock: "ml", unit_purchase: "ขวด", qty_per_purchase: 760, price: 28, alert: 500 },
+    { name: "ไซรัปกลิ่นส้ม", unit_stock: "ml", unit_purchase: "ขวด", qty_per_purchase: 750, price: 65, alert: 200 },
+    { name: "น้ำมะนาว", unit_stock: "ml", unit_purchase: "ขวด", qty_per_purchase: 1000, price: 45, alert: 300 },
+    { name: "ผงชาเขียว", unit_stock: "g", unit_purchase: "กล่อง", qty_per_purchase: 500, price: 120, alert: 100 },
+    { name: "ผงโกโก้", unit_stock: "g", unit_purchase: "กล่อง", qty_per_purchase: 500, price: 130, alert: 100 },
+    { name: "นมข้นหวาน", unit_stock: "ml", unit_purchase: "ขวด", qty_per_purchase: 300, price: 35, alert: 200 },
+    { name: "ไซรัปลิ้นจี่", unit_stock: "ml", unit_purchase: "ขวด", qty_per_purchase: 750, price: 60, alert: 200 },
+    { name: "ไซรัปบลูฮาวาย", unit_stock: "ml", unit_purchase: "ขวด", qty_per_purchase: 750, price: 55, alert: 200 },
+    { name: "ผงกาแฟ", unit_stock: "g", unit_purchase: "กล่อง", qty_per_purchase: 250, price: 85, alert: 50 },
+    { name: "ผงชาไทย", unit_stock: "g", unit_purchase: "กล่อง", qty_per_purchase: 500, price: 90, alert: 50 },
+    { name: "น้ำตาลทราย", unit_stock: "g", unit_purchase: "kg", qty_per_purchase: 1000, price: 28, alert: 500 },
+    { name: "น้ำแข็ง", unit_stock: "kg", unit_purchase: "ถุง", qty_per_purchase: 5, price: 15, alert: 10 },
+    { name: "น้ำโซดา", unit_stock: "ml", unit_purchase: "ขวด", qty_per_purchase: 450, price: 12, alert: 200 },
+  ];
+
+  const supplyNames = ["แก้ว 16 oz", "แก้ว 22 oz", "ฝาแก้ว", "หลอดแดง", "หลอดดำ"];
+  const drinkRecipes = [
+    { name: "ส้มโซدا", price: 35, recipe: [["น้ำส้มเขียวหวาน", 30, "ml"], ["ไซรัปกลิ่นส้ม", 20, "ml"], ["น้ำโซดา", 150, "ml"], ["น้ำแข็ง", 0.3, "kg"]] },
+    { name: "น้ำมะนาวโซดา", price: 35, recipe: [["น้ำมะนาว", 30, "ml"], ["น้ำตาลทราย", 20, "g"], ["น้ำโซดา", 150, "ml"], ["น้ำแข็ง", 0.3, "kg"]] },
+    { name: "ชาเขียวโซดา", price: 35, recipe: [["ผงชาเขียว", 8, "g"], ["น้ำตาลทราย", 15, "g"], ["น้ำโซดา", 120, "ml"], ["น้ำแข็ง", 0.3, "kg"]] },
+    { name: "ลิ้นจี่โซดา", price: 35, recipe: [["ไซรัปลิ้นจี่", 30, "ml"], ["น้ำโซดา", 150, "ml"], ["น้ำแข็ง", 0.3, "kg"]] },
+    { name: "บลูฮาวายโซดา", price: 35, recipe: [["ไซรัปบลูฮาวาย", 25, "ml"], ["น้ำโซดา", 150, "ml"], ["น้ำแข็ง", 0.3, "kg"]] },
+    { name: "ลิ้นจี่นมสด", price: 40, recipe: [["ไซรัปลิ้นจี่", 30, "ml"], ["นมข้นหวาน", 30, "ml"], ["น้ำแข็ง", 0.3, "kg"]] },
+    { name: "ชาเขียวนมสด", price: 40, recipe: [["ผงชาเขียว", 8, "g"], ["นมข้นหวาน", 40, "ml"], ["น้ำแข็ง", 0.3, "kg"]] },
+    { name: "โกโก้ร้อน", price: 35, recipe: [["ผงโกโก้", 15, "g"], ["นมข้นหวาน", 30, "ml"], ["น้ำตาลทราย", 10, "g"]] },
+    { name: "กาแฟโบราณ", price: 30, recipe: [["ผงกาแฟ", 12, "g"], ["นมข้นหวาน", 25, "ml"], ["น้ำตาลทราย", 15, "g"]] },
+    { name: "ชาเย็น", price: 30, recipe: [["ผงชาไทย", 10, "g"], ["นมข้นหวาน", 30, "ml"], ["น้ำแข็ง", 0.3, "kg"]] },
+  ];
+
+  // Build
+  D.ingredients = ings.map((ing, idx) => ({
+    id: `ing-${idx}`, name: ing.name, unit_stock: ing.unit_stock, unit_purchase: ing.unit_purchase,
+    qty_per_purchase: ing.qty_per_purchase, purchase_price: ing.price, qty_in_stock: ing.qty_per_purchase * 3,
+    qty_min_alert: ing.alert,
+    cost_per_unit: ing.qty_per_purchase > 0 ? Math.round((ing.price / ing.qty_per_purchase) * 10000) / 10000 : 0,
+  }));
+
+  const ingMap = {};
+  D.ingredients.forEach(i => ingMap[i.name] = i);
+
+  D.products = [];
+  let pid = 0;
+  drinkRecipes.forEach(dr => {
+    let totalCost = 0;
+    const lines = dr.recipe.map(([name, qty, unit]) => {
+      const ing = ingMap[name];
+      if (!ing) return null;
+      let qtyInStockUnit = qty;
+      // Simple conversion: oz->ml, g->g
+      if (unit === "oz") qtyInStockUnit = qty * 30;
+      if (ing.unit_stock === "ml" && unit === "g") qtyInStockUnit = qty; // sugar uses g in stock too
+      const cost = ing.cost_per_unit * qtyInStockUnit;
+      totalCost += cost;
+      return { ingredient_id: ing.id, qty: qtyInStockUnit, unit: ing.unit_stock };
+    }).filter(Boolean);
+
+    D.products.push({
+      id: `prod-${pid}`, name: dr.name, unit: "แก้ว", for_sale: true, active: true,
+      price_satang: Math.round(dr.price * 100), cost_satang: Math.round(totalCost * 100),
+      current_stock: Math.floor(Math.random() * 20) + 5, reorder_point: 5,
+    });
+    D.recipes.push(...lines.map((l, li) => ({ id: `rec-${pid}-${li}`, product_id: `prod-${pid}`, ...l })));
+    pid++;
+  });
+
+  supplyNames.forEach((name, idx) => {
+    D.products.push({
+      id: `prod-${pid}`, name, unit: "ชิ้น", for_sale: false, active: true,
+      price_satang: 0, cost_satang: 0, current_stock: Math.floor(Math.random() * 100) + 20, reorder_point: 20,
+    });
+    pid++;
+  });
+
+  // Default forecast
+  D.forecast = {};
+  D.products.filter(p => p.for_sale).forEach(p => {
+    D.forecast[p.id] = { mon: 15 + Math.floor(Math.random()*10), tue: 12 + Math.floor(Math.random()*8), wed: 14 + Math.floor(Math.random()*10),
+      thu: 13 + Math.floor(Math.random()*9), fri: 18 + Math.floor(Math.random()*12), sat: 25 + Math.floor(Math.random()*15), sun: 22 + Math.floor(Math.random()*12) };
+  });
+
+  saveAll(true);
+  renderAll();
+  showMsg("✅ สร้างข้อมูลทดสอบสำเร็จ!");
+}
+
+/* ========== TABS ========== */
+let currentTab = "dashboard";
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll(".tabs button").forEach((b, i) => {
+    const tabs = ["dashboard","products","ingredients","recipes","forecast","analysis"];
+    b.classList.toggle("on", tabs[i] === tab);
+  });
+  document.querySelectorAll("[id^='tab-']").forEach(el => {
+    el.classList.toggle("hidden", el.id !== `tab-${tab}`);
+  });
+  renderTab(tab);
+}
+
+function renderTab(tab) {
+  if (tab === "dashboard") renderDashboard();
+  else if (tab === "products") renderProducts();
+  else if (tab === "ingredients") renderIngredients();
+  else if (tab === "recipes") renderRecipeList();
+  else if (tab === "forecast") renderForecast();
+  else if (tab === "analysis") renderAnalysis();
+}
+
+function renderAll() {
+  renderTab(currentTab);
+  updateStatus();
+}
+
+/* ========== UTILITY ========== */
+function fmt(n) { return Number(n).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+function fmtBaht(n) { return n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ฿"; }
+function costPerUnit(ing) { return ing.qty_per_purchase > 0 ? Math.round((ing.purchase_price / ing.qty_per_purchase) * 10000) / 10000 : 0; }
+function productCost(p) {
+  return D.recipes.filter(r => r.product_id === p.id).reduce((sum, r) => {
+    const ing = D.ingredients.find(i => i.id === r.ingredient_id);
+    return sum + (ing ? costPerUnit(ing) * r.qty : 0);
+  }, 0);
+}
+
+/* ========== DASHBOARD ========== */
+function renderDashboard() {
+  const saleProducts = D.products.filter(p => p.for_sale && p.active);
+  const lowProducts = saleProducts.filter(p => p.current_stock <= p.reorder_point);
+  const negProducts = saleProducts.filter(p => p.current_stock < 0);
+  const totalValue = D.products.filter(p => p.active).reduce((s, p) => s + Math.max(0, p.current_stock) * (p.cost_satang / 100), 0);
+  const lowIngs = D.ingredients.filter(i => i.qty_in_stock <= i.qty_min_alert);
+
+  document.getElementById("kpiRow").innerHTML = `
+    <div class="kpi"><div class="label">สินค้าขาย</div><div class="value">${saleProducts.length}</div></div>
+    <div class="kpi"><div class="label">วัตถุดิบ</div><div class="value">${D.ingredients.length}</div></div>
+    <div class="kpi"><div class="label">สูตรเมนู</div><div class="value">${new Set(D.recipes.map(r => r.product_id)).size}</div></div>
+    <div class="kpi"><div class="label">สินค้าใกล้หมด</div><div class="value ${lowProducts.length ? 'warn' : ''}">${lowProducts.length}</div></div>
+    <div class="kpi"><div class="label">ติดลบ</div><div class="value ${negProducts.length ? 'danger' : ''}">${negProducts.length}</div></div>
+    <div class="kpi"><div class="label">มูลค่าสต็อก</div><div class="value">${fmtBaht(totalValue)}</div></div>
+  `;
+
+  // Low stock products
+  if (lowProducts.length) {
+    document.getElementById("lowStockTable").innerHTML = `<table><thead><tr><th>สินค้า</th><th>สต็อก</th><th>จุดสั่ง</th><th>ต้องสั่ง</th></tr></thead><tbody>` +
+      lowProducts.map(p => `<tr class="${p.current_stock < 0 ? 'neg-stock' : 'low-stock'}"><td>${p.name}</td><td>${p.current_stock} ${p.unit}</td><td>${p.reorder_point}</td><td>${Math.max(0, p.reorder_point - p.current_stock)} ${p.unit}</td></tr>`).join("") +
+      `</tbody></table>`;
+  } else {
+    document.getElementById("lowStockTable").innerHTML = `<p style="color:var(--muted);">✅ ไม่มีสินค้าใกล้หมด</p>`;
+  }
+
+  // Low ingredients
+  if (lowIngs.length) {
+    document.getElementById("lowIngTable").innerHTML = `<table><thead><tr><th>วัตถุดิบ</th><th>สต็อก</th><th>แจ้งเตือน</th><th>หน่วย</th></tr></thead><tbody>` +
+      lowIngs.map(i => `<tr class="low-stock"><td>${i.name}</td><td>${i.qty_in_stock}</td><td>${i.qty_min_alert}</td><td>${i.unit_stock}</td></tr>`).join("") +
+      `</tbody></table>`;
+  } else {
+    document.getElementById("lowIngTable").innerHTML = `<p style="color:var(--muted);">✅ วัตถุดิบทุกตัวพอ</p>`;
+  }
+
+  // Recipe summary
+  const recipeProducts = saleProducts.filter(p => D.recipes.some(r => r.product_id === p.id));
+  document.getElementById("dashRecipeTable").innerHTML = recipeProducts.length ? `<table><thead><tr><th>เมนู</th><th>ราคาขาย</th><th>ต้นทุน</th><th>กำไร</th><th>กำไร %</th></tr></thead><tbody>` +
+    recipeProducts.map(p => {
+      const cost = productCost(p);
+      const profit = (p.price_satang / 100) - cost;
+      const pct = (p.price_satang / 100) > 0 ? ((profit / (p.price_satang / 100)) * 100) : 0;
+      return `<tr><td>${p.name}</td><td>${fmtBaht(p.price_satang / 100)}</td><td>${fmtBaht(cost)}</td><td class="${profit >= 0 ? 'profit-pos' : 'profit-neg'}">${fmtBaht(profit)}</td><td class="${pct >= 30 ? 'profit-pos' : 'profit-neg'}">${fmt(pct)}%</td></tr>`;
+    }).join("") + `</tbody></table>` : `<p style="color:var(--muted);">ยังไม่มีสูตรเมนู — ไปแท็บสูตรเพื่อสร้าง</p>`;
+}
+
+/* ========== PRODUCTS ========== */
+function renderProducts() {
+  const q = (document.getElementById("pSearch")?.value || "").toLowerCase();
+  const filter = document.getElementById("pFilter")?.value || "all";
+  const list = D.products.filter(p => {
+    if (!p.name.toLowerCase().includes(q)) return false;
+    if (filter === "sale" && !p.for_sale) return false;
+    if (filter === "supply" && p.for_sale) return false;
+    if (filter === "low" && p.current_stock > p.reorder_point) return false;
+    return true;
+  });
+  const tbody = document.querySelector("#productsTable tbody");
+  tbody.innerHTML = list.map(p => {
+    const cost = p.cost_satang / 100;
+    const profit = (p.price_satang / 100) - cost;
+    const hasRecipe = D.recipes.some(r => r.product_id === p.id);
+    const recipeBadge = p.for_sale ? (hasRecipe ? '<span title="มีสูตรแล้ว" style="color:#15803d;">✅</span>' : '<span title="ยังไม่มีสูตร" style="color:#dc2626;">❌</span>') : '';
+    return `<tr class="${p.current_stock <= p.reorder_point ? (p.current_stock < 0 ? 'neg-stock' : 'low-stock') : ''}">
+      <td><strong>${p.name}</strong> ${recipeBadge}</td>
+      <td>${p.sku || '-'}</td>
+      <td>${p.for_sale ? '🛒 ขาย' : '📦 วัสดุ'}</td>
+      <td>${p.unit}</td>
+      <td>${p.for_sale ? fmtBaht(p.price_satang / 100) : '-'}</td>
+      <td>${fmtBaht(cost)}</td>
+      <td class="${profit >= 0 ? 'profit-pos' : 'profit-neg'}">${p.for_sale ? fmtBaht(profit) : '-'}</td>
+      <td class="${p.current_stock <= p.reorder_point ? (p.current_stock < 0 ? 'profit-neg' : '') : ''}">${p.current_stock}</td>
+      <td>${p.reorder_point}</td>
+      <td>
+        <button class="btn btn-sm btn-secondary" onclick="editProduct('${p.id}')">✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteProduct('${p.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+let editingProductId = null;
+function saveProduct() {
+  const name = document.getElementById("pName").value.trim();
+  if (!name) { showMsg("❌ กรอกชื่อสินค้าก่อน", "err"); return; }
+  const data = {
+    name, sku: document.getElementById("pSku").value.trim() || null,
+    unit: document.getElementById("pUnit").value.trim() || "ชิ้น",
+    for_sale: document.getElementById("pKind").value === "sale",
+    price_satang: Math.round((parseFloat(document.getElementById("pPrice").value) || 0) * 100),
+    cost_satang: Math.round((parseFloat(document.getElementById("pCost").value) || 0) * 100),
+    reorder_point: parseInt(document.getElementById("pReorder").value) || 0,
+    current_stock: parseInt(document.getElementById("pStock").value) || 0,
+    active: true,
+  };
+  if (editingProductId) {
+    const idx = D.products.findIndex(p => p.id === editingProductId);
+    if (idx >= 0) { D.products[idx] = { ...D.products[idx], ...data }; }
+    editingProductId = null;
+    document.getElementById("pSaveBtn").textContent = "➕ เพิ่มสินค้า";
+    showMsg(`✏️ แก้ไข ${name} แล้ว`);
+  } else {
+    data.id = "prod-" + Date.now();
+    D.products.push(data);
+    showMsg(`✅ เพิ่ม ${name} แล้ว`);
+  }
+  resetProductForm();
+  saveAll(true); renderProducts(); renderDashboard();
+}
+
+function editProduct(id) {
+  const p = D.products.find(x => x.id === id);
+  if (!p) return;
+  editingProductId = id;
+  document.getElementById("pName").value = p.name;
+  document.getElementById("pSku").value = p.sku || "";
+  document.getElementById("pUnit").value = p.unit;
+  document.getElementById("pKind").value = p.for_sale ? "sale" : "supply";
+  document.getElementById("pPrice").value = p.price_satang / 100;
+  document.getElementById("pCost").value = p.cost_satang / 100;
+  document.getElementById("pReorder").value = p.reorder_point;
+  document.getElementById("pStock").value = p.current_stock;
+  document.getElementById("pSaveBtn").textContent = "💾 บันทึกการแก้";
+  // เลื่อนฟอร์มขึ้นอัตโนมัติ + เน้นสี (ชดเชย sticky header ~110px)
+  const formCard = document.getElementById("pName").closest(".card");
+  const rect = formCard.getBoundingClientRect();
+  window.scrollTo({ top: window.scrollY + rect.top - 110, behavior: "smooth" });
+  formCard.style.transition = "box-shadow 0.3s";
+  formCard.style.boxShadow = "0 0 0 3px #0e7a5f";
+  setTimeout(() => { formCard.style.boxShadow = ""; }, 2000);
+  showMsg(`✏️ กำลังแก้ไข "${p.name}" — แก้ไขเสร็จกด 💾 บันทึกการแก้`, "ok");
+}
+
+function deleteProduct(id) {
+  const p = D.products.find(x => x.id === id);
+  if (!p || !confirm(`ลบ ${p.name}?`)) return;
+  D.products = D.products.filter(x => x.id !== id);
+  D.recipes = D.recipes.filter(r => r.product_id !== id);
+  delete D.forecast[id];
+  saveAll(true); renderProducts(); showMsg(`🗑️ ลบ ${p.name} แล้ว`);
+}
+
+function resetProductForm() {
+  editingProductId = null;
+  ["pName","pSku","pUnit","pPrice","pCost","pReorder","pStock"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("pUnit").value = "แก้ว";
+  document.getElementById("pKind").value = "sale";
+  document.getElementById("pPrice").value = "0";
+  document.getElementById("pCost").value = "0";
+  document.getElementById("pReorder").value = "0";
+  document.getElementById("pStock").value = "0";
+  document.getElementById("pSaveBtn").textContent = "➕ เพิ่มสินค้า";
+}
+
+/* ========== INGREDIENTS ========== */
+function renderIngredients() {
+  const q = (document.getElementById("iSearch")?.value || "").toLowerCase();
+  const list = D.ingredients.filter(i => i.name.toLowerCase().includes(q));
+  const tbody = document.querySelector("#ingredientsTable tbody");
+  tbody.innerHTML = list.map(i => {
+    const cpu = costPerUnit(i);
+    return `<tr class="${i.qty_in_stock <= i.qty_min_alert ? 'low-stock' : ''}">
+      <td><strong>${i.name}</strong></td>
+      <td>${i.unit_stock}</td>
+      <td>${i.unit_purchase}</td>
+      <td>${i.qty_per_purchase}</td>
+      <td>${fmtBaht(i.purchase_price)}</td>
+      <td>${fmtBaht(cpu)}</td>
+      <td class="${i.qty_in_stock <= i.qty_min_alert ? 'profit-neg' : ''}">${i.qty_in_stock}</td>
+      <td>${i.qty_min_alert}</td>
+      <td>
+        <button class="btn btn-sm btn-secondary" onclick="editIngredient('${i.id}')">✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteIngredient('${i.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+let editingIngId = null;
+function saveIngredient() {
+  const name = document.getElementById("iName").value.trim();
+  if (!name) { showMsg("❌ กรอกชื่อวัตถุดิบก่อน", "err"); return; }
+  const per = parseFloat(document.getElementById("iPer").value) || 1;
+  const price = parseFloat(document.getElementById("iPrice").value) || 0;
+  const data = {
+    name,
+    unit_stock: document.getElementById("iUnitStock").value,
+    unit_purchase: document.getElementById("iUnitBuy").value,
+    qty_per_purchase: per,
+    purchase_price: price,
+    qty_in_stock: parseFloat(document.getElementById("iStock").value) || 0,
+    qty_min_alert: parseFloat(document.getElementById("iAlert").value) || 0,
+    cost_per_unit: per > 0 ? Math.round((price / per) * 10000) / 10000 : 0,
+  };
+  if (editingIngId) {
+    const idx = D.ingredients.findIndex(i => i.id === editingIngId);
+    if (idx >= 0) D.ingredients[idx] = { ...D.ingredients[idx], ...data };
+    editingIngId = null;
+    document.getElementById("iSaveBtn").textContent = "➕ เพิ่มวัตถุดิบ";
+    showMsg(`✏️ แก้ไข ${name} แล้ว`);
+  } else {
+    data.id = "ing-" + Date.now();
+    D.ingredients.push(data);
+    showMsg(`✅ เพิ่ม ${name} แล้ว`);
+  }
+  resetIngForm();
+  saveAll(true); renderIngredients(); renderDashboard();
+}
+
+function editIngredient(id) {
+  const i = D.ingredients.find(x => x.id === id);
+  if (!i) return;
+  editingIngId = id;
+  document.getElementById("iName").value = i.name;
+  document.getElementById("iUnitStock").value = i.unit_stock;
+  document.getElementById("iUnitBuy").value = i.unit_purchase;
+  document.getElementById("iPer").value = i.qty_per_purchase;
+  document.getElementById("iPrice").value = i.purchase_price;
+  document.getElementById("iStock").value = i.qty_in_stock;
+  document.getElementById("iAlert").value = i.qty_min_alert;
+  document.getElementById("iSaveBtn").textContent = "💾 บันทึกการแก้";
+  // เลื่อนฟอร์มขึ้นอัตโนมัติ + เน้นสี (ชดเชย sticky header ~110px)
+  const formCard = document.getElementById("iName").closest(".card");
+  const rect = formCard.getBoundingClientRect();
+  window.scrollTo({ top: window.scrollY + rect.top - 110, behavior: "smooth" });
+  formCard.style.transition = "box-shadow 0.3s";
+  formCard.style.boxShadow = "0 0 0 3px #0e7a5f";
+  setTimeout(() => { formCard.style.boxShadow = ""; }, 2000);
+  showMsg(`✏️ กำลังแก้ไข "${i.name}" — แก้ไขเสร็จกด 💾 บันทึกการแก้`, "ok");
+}
+
+function deleteIngredient(id) {
+  const i = D.ingredients.find(x => x.id === id);
+  if (!i || !confirm(`ลบวัตถุดิบ ${i.name}?`)) return;
+  D.ingredients = D.ingredients.filter(x => x.id !== id);
+  D.recipes = D.recipes.filter(r => r.ingredient_id !== id);
+  saveAll(true); renderIngredients(); renderDashboard();
+  showMsg(`🗑️ ลบ ${i.name} แล้ว`);
+}
+
+function resetIngForm() {
+  editingIngId = null;
+  ["iName","iPer","iPrice","iStock","iAlert"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("iUnitStock").value = "ml";
+  document.getElementById("iUnitBuy").value = "ขวด";
+  document.getElementById("iPer").value = "760";
+  document.getElementById("iPrice").value = "0";
+  document.getElementById("iStock").value = "0";
+  document.getElementById("iAlert").value = "0";
+  document.getElementById("iSaveBtn").textContent = "➕ เพิ่มวัตถุดิบ";
+}
+
+/* ========== TAB SWITCHERS (like main stock page) ========== */
+function switchProductTab(mode) {
+  document.getElementById("pTabSale").classList.toggle("on", mode === "sale");
+  document.getElementById("pTabIng").classList.toggle("on", mode === "ing");
+  document.getElementById("pFormSale").style.display = mode === "sale" ? "" : "none";
+  document.getElementById("pFormIng").style.display = mode === "ing" ? "" : "none";
+}
+
+function switchIngTab(mode) {
+  document.getElementById("iTabIng").classList.toggle("on", mode === "ing");
+  document.getElementById("iTabSale").classList.toggle("on", mode === "sale");
+  document.getElementById("iFormIng").style.display = mode === "ing" ? "" : "none";
+  document.getElementById("iFormSale").style.display = mode === "sale" ? "" : "none";
+}
+
+function saveIngredientFromProducts() {
+  const name = document.getElementById("pIngName").value.trim();
+  if (!name) { showMsg("❌ กรอกชื่อวัตถุดิบก่อน", "err"); return; }
+  const per = parseFloat(document.getElementById("pIngPer").value) || 1;
+  const price = parseFloat(document.getElementById("pIngPrice").value) || 0;
+  D.ingredients.push({
+    id: "ing-" + Date.now(), name,
+    unit_stock: document.getElementById("pIngUnitStock").value,
+    unit_purchase: document.getElementById("pIngUnitBuy").value,
+    qty_per_purchase: per, purchase_price: price,
+    qty_in_stock: parseFloat(document.getElementById("pIngStock").value) || 0,
+    qty_min_alert: parseFloat(document.getElementById("pIngAlert").value) || 0,
+    cost_per_unit: per > 0 ? Math.round((price / per) * 10000) / 10000 : 0,
+  });
+  ["pIngName","pIngPer","pIngPrice","pIngStock","pIngAlert"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("pIngPer").value = "760";
+  document.getElementById("pIngPrice").value = "0";
+  document.getElementById("pIngStock").value = "0";
+  document.getElementById("pIngAlert").value = "0";
+  saveAll(true); renderDashboard();
+  showMsg(`✅ เพิ่มวัตถุดิบ "${name}" แล้ว`, "ok");
+}
+
+function saveProductFromIngredients() {
+  const name = document.getElementById("iAddName").value.trim();
+  if (!name) { showMsg("❌ กรอกชื่อสินค้าก่อน", "err"); return; }
+  D.products.push({
+    id: "prod-" + Date.now(), name,
+    sku: document.getElementById("iAddSku").value.trim() || null,
+    unit: document.getElementById("iAddUnit").value.trim() || "ชิ้น",
+    for_sale: document.getElementById("iAddKind").value === "sale",
+    active: true,
+    price_satang: Math.round((parseFloat(document.getElementById("iAddPrice").value) || 0) * 100),
+    cost_satang: Math.round((parseFloat(document.getElementById("iAddCost").value) || 0) * 100),
+    reorder_point: parseInt(document.getElementById("iAddReorder").value) || 0,
+    current_stock: parseInt(document.getElementById("iAddStock").value) || 0,
+  });
+  ["iAddName","iAddSku","iAddUnit","iAddPrice","iAddCost","iAddReorder","iAddStock"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("iAddUnit").value = "แก้ว";
+  document.getElementById("iAddKind").value = "sale";
+  document.getElementById("iAddPrice").value = "0";
+  document.getElementById("iAddCost").value = "0";
+  document.getElementById("iAddReorder").value = "0";
+  document.getElementById("iAddStock").value = "0";
+  saveAll(true); renderDashboard();
+  showMsg(`✅ เพิ่มสินค้า "${name}" แล้ว`, "ok");
+}
+
+/* ========== RECIPES ========== */
+function renderRecipeList() {
+  const sel = document.getElementById("rProduct");
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">-- เลือกสินค้าขาย --</option>` +
+    D.products.filter(p => p.for_sale && p.active).map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${p.name}</option>`).join("");
+
+  // All recipes table
+  const saleWithRecipes = D.products.filter(p => p.for_sale && D.recipes.some(r => r.product_id === p.id));
+  document.getElementById("allRecipesTable").innerHTML = saleWithRecipes.length ? `<table><thead><tr><th>เมนู</th><th>วัตถุดิบ</th><th>จำนวน</th><th>ต้นทุน</th></tr></thead><tbody>` +
+    saleWithRecipes.map(p => {
+      const lines = D.recipes.filter(r => r.product_id === p.id);
+      return lines.map((r, li) => {
+        const ing = D.ingredients.find(i => i.id === r.ingredient_id);
+        const cost = ing ? costPerUnit(ing) * r.qty : 0;
+        return `<tr${li === 0 ? '' : ''}><td${li === 0 ? ` rowspan="${lines.length}"` : ''}>${li === 0 ? `<strong>${p.name}</strong>` : ''}</td><td>${ing?.name ?? '?'}</td><td>${fmt(r.qty)} ${ing?.unit_stock ?? ''}</td><td>${fmtBaht(cost)}</td></tr>`;
+      }).join("");
+    }).join("") + `</tbody></table>` : `<p style="color:var(--muted);">ยังไม่มีสูตร — เลือกเมนูจากด้านบนเพื่อสร้าง</p>`;
+}
+
+function loadRecipe() {
+  const pid = document.getElementById("rProduct").value;
+  const editor = document.getElementById("recipeEditor");
+  if (!pid) { editor.style.display = "none"; return; }
+  editor.style.display = "";
+  const p = D.products.find(x => x.id === pid);
+  document.getElementById("rProductName").textContent = p?.name ?? "";
+  renderRecipeLines(pid);
+}
+
+function renderRecipeLines(pid) {
+  const lines = D.recipes.filter(r => r.product_id === pid);
+  const container = document.getElementById("recipeLines");
+  container.innerHTML = lines.map((r, i) => {
+    const ingOpts = D.ingredients.map(ig => `<option value="${ig.id}" ${ig.id === r.ingredient_id ? 'selected' : ''}>${ig.name} (${ig.unit_stock})</option>`).join("");
+    return `<div class="recipe-line">
+      <select onchange="D.recipes[${D.recipes.indexOf(r)}].ingredient_id=this.value">${ingOpts}</select>
+      <input type="number" step="0.01" value="${r.qty}" onchange="D.recipes[${D.recipes.indexOf(r)}].qty=parseFloat(this.value)||0" style="max-width:100px;">
+      <span class="remove" onclick="removeRecipeLine(${D.recipes.indexOf(r)})" title="ลบ">✕</span>
+    </div>`;
+  }).join("");
+  updateRecipeSummary(pid);
+}
+
+function addRecipeLine() {
+  const pid = document.getElementById("rProduct").value;
+  if (!pid) return;
+  D.recipes.push({ id: "rec-" + Date.now(), product_id: pid, ingredient_id: D.ingredients[0]?.id ?? "", qty: 0, unit: "ml" });
+  renderRecipeLines(pid);
+}
+
+function removeRecipeLine(idx) {
+  D.recipes.splice(idx, 1);
+  const pid = document.getElementById("rProduct").value;
+  if (pid) renderRecipeLines(pid);
+}
+
+function updateRecipeSummary(pid) {
+  const p = D.products.find(x => x.id === pid);
+  const cost = productCost(p);
+  const price = p ? p.price_satang / 100 : 0;
+  const profit = price - cost;
+  const pct = price > 0 ? ((profit / price) * 100) : 0;
+  document.getElementById("recipeSummary").innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi"><div class="label">ต้นทุนวัตถุดิบ</div><div class="value">${fmtBaht(cost)}</div></div>
+      <div class="kpi"><div class="label">ราคาขาย</div><div class="value">${fmtBaht(price)}</div></div>
+      <div class="kpi"><div class="label">กำไรต่อแก้ว</div><div class="value ${profit >= 0 ? '' : 'danger'}">${fmtBaht(profit)}</div></div>
+      <div class="kpi"><div class="label">กำไร %</div><div class="value ${pct >= 30 ? '' : 'warn'}">${fmt(pct)}%</div></div>
+    </div>
+  `;
+}
+
+function saveRecipe() {
+  saveAll(true);
+  const pid = document.getElementById("rProduct").value;
+  const p = D.products.find(x => x.id === pid);
+  if (p) p.cost_satang = Math.round(productCost(p) * 100);
+  saveAll(true);
+  renderRecipeSummary(pid);
+  showMsg(`💾 บันทึกสูตร ${p?.name} แล้ว`);
+  renderRecipeList();
+}
+
+function clearRecipe() {
+  const pid = document.getElementById("rProduct").value;
+  if (!pid) return;
+  const p = D.products.find(x => x.id === pid);
+  if (!confirm(`ล้างสูตร "${p?.name}" ทั้งหมด?`)) return;
+  D.recipes = D.recipes.filter(r => r.product_id !== pid);
+  if (p) p.cost_satang = 0;
+  saveAll(true);
+  renderRecipeLines(pid);
+  renderRecipeList();
+  showMsg(`🗑️ ล้างสูตร ${p?.name} แล้ว`);
+}
+
+function renderRecipeSummary(pid) {
+  if (pid) updateRecipeSummary(pid);
+}
+
+/* ========== FORECAST ========== */
+function renderForecast() {
+  const saleProducts = D.products.filter(p => p.for_sale && p.active);
+  const tbody = document.querySelector("#forecastTable tbody");
+  const days = ["mon","tue","wed","thu","fri","sat","sun"];
+
+  tbody.innerHTML = saleProducts.map(p => {
+    const f = D.forecast[p.id] || {};
+    const weekTotal = days.reduce((s, d) => s + (f[d] || 0), 0);
+    const cost = productCost(p);
+    const weekCost = cost * weekTotal;
+    return `<tr>
+      <td><strong>${p.name}</strong></td>
+      ${days.map(d => `<td><input type="number" min="0" value="${f[d] || 0}" style="width:55px;" onchange="updateForecast('${p.id}','${d}',this.value)"></td>`).join("")}
+      <td><strong>${weekTotal}</strong></td>
+      <td>${fmtBaht(cost)}</td>
+      <td>${fmtBaht(weekCost)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function updateForecast(pid, day, val) {
+  if (!D.forecast[pid]) D.forecast[pid] = {};
+  D.forecast[pid][day] = parseInt(val) || 0;
+  saveAll(true);
+  renderForecast();
+}
+
+function generateForecast() {
+  const days = ["mon","tue","wed","thu","fri","sat","sun"];
+  const ingUsage = {};
+
+  D.products.filter(p => p.for_sale).forEach(p => {
+    const f = D.forecast[p.id] || {};
+    const weekTotal = days.reduce((s, d) => s + (f[d] || 0), 0);
+    const lines = D.recipes.filter(r => r.product_id === p.id);
+    lines.forEach(r => {
+      if (!ingUsage[r.ingredient_id]) ingUsage[r.ingredient_id] = 0;
+      ingUsage[r.ingredient_id] += r.qty * weekTotal;
+    });
+  });
+
+  const summary = document.getElementById("usageSummary");
+  const table = document.getElementById("usageTable");
+  const entries = Object.entries(ingUsage).map(([id, qty]) => {
+    const ing = D.ingredients.find(i => i.id === id);
+    return { name: ing?.name ?? "?", qty, unit: ing?.unit_stock ?? "", stock: ing?.qty_in_stock ?? 0, need: Math.max(0, qty - (ing?.qty_in_stock ?? 0)) };
+  }).filter(e => e.qty > 0).sort((a, b) => b.need - a.need);
+
+  if (entries.length) {
+    summary.style.display = "";
+    table.innerHTML = `<table><thead><tr><th>วัตถุดิบ</th><th>ต้องใช้/สัปดาห์</th><th>สต็อกปัจจุบัน</th><th>ต้องสั่งซื้อ</th><th>หน่วย</th><th>สถานะ</th></tr></thead><tbody>` +
+      entries.map(e => `<tr class="${e.need > 0 ? 'low-stock' : ''}"><td><strong>${e.name}</strong></td><td>${fmt(e.qty)}</td><td>${fmt(e.stock)}</td><td>${fmt(e.need)}</td><td>${e.unit}</td><td>${e.need > 0 ? '⚠️ ต้องสั่ง' : '✅ พอ'}</td></tr>`).join("") +
+      `</tbody></table>`;
+  } else {
+    summary.style.display = "none";
+  }
+}
+
+/* ========== ANALYSIS ========== */
+function renderAnalysis() {
+  const allSaleProducts = D.products.filter(p => p.for_sale && p.active);
+  const saleProducts = allSaleProducts.filter(p => D.recipes.some(r => r.product_id === p.id));
+  const noRecipeProducts = allSaleProducts.filter(p => !D.recipes.some(r => r.product_id === p.id));
+  const days = ["mon","tue","wed","thu","fri","sat","sun"];
+
+  let totalRevenue = 0, totalCost = 0;
+  const rows = saleProducts.map(p => {
+    const f = D.forecast[p.id] || {};
+    const weekQty = days.reduce((s, d) => s + (f[d] || 0), 0);
+    const cost = productCost(p);
+    const price = p.price_satang / 100;
+    const revenue = price * weekQty;
+    const cogs = cost * weekQty;
+    totalRevenue += revenue;
+    totalCost += cogs;
+    return { name: p.name, price, cost, revenue, cogs, profit: revenue - cogs, qty: weekQty, pct: revenue > 0 ? ((revenue - cogs) / revenue * 100) : 0 };
+  }).sort((a, b) => b.profit - a.profit);
+
+  // KPI
+  document.getElementById("analysisKpi").innerHTML = `
+    <div class="kpi"><div class="label">สินค้ามีสูตร</div><div class="value">${saleProducts.length} / ${allSaleProducts.length}</div></div>
+    <div class="kpi"><div class="label">รายรับ/สัปดาห์</div><div class="value">${fmtBaht(totalRevenue)}</div></div>
+    <div class="kpi"><div class="label">ต้นทุนวัตถุดิบ/สัปดาห์</div><div class="value danger">${fmtBaht(totalCost)}</div></div>
+    <div class="kpi"><div class="label">กำไรขั้นต้น/สัปดาห์</div><div class="value ${totalRevenue - totalCost >= 0 ? '' : 'danger'}">${fmtBaht(totalRevenue - totalCost)}</div></div>
+    <div class="kpi"><div class="label">กำไร %</div><div class="value">${totalRevenue > 0 ? fmt((totalRevenue - totalCost) / totalRevenue * 100) : 0}%</div></div>
+  `;
+
+  // ตารางสินค้ามีสูตร
+  let profitHtml = `<table><thead><tr><th>เมนู</th><th>จำนวน/สัปดาห์</th><th>ราคาขาย</th><th>ต้นทุน</th><th>กำไร/แก้ว</th><th>รายรับ</th><th>กำไรรวม</th><th>กำไร %</th></tr></thead><tbody>`;
+  if (rows.length) {
+    profitHtml += rows.map(r => `<tr><td><strong>${r.name}</strong></td><td>${r.qty}</td><td>${fmtBaht(r.price)}</td><td>${fmtBaht(r.cost)}</td><td class="${r.profit >= 0 ? 'profit-pos' : 'profit-neg'}">${fmtBaht(r.price - r.cost)}</td><td>${fmtBaht(r.revenue)}</td><td class="${r.profit >= 0 ? 'profit-pos' : 'profit-neg'}">${fmtBaht(r.profit)}</td><td class="${r.pct >= 30 ? 'profit-pos' : 'profit-neg'}">${fmt(r.pct)}%</td></tr>`).join("");
+  } else {
+    profitHtml += `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">⚠️ ยังไม่มีสินค้าที่มีสูตร — ไปแท็บ "📋 สูตรเมนู" เพื่อสร้างสูตรก่อน</td></tr>`;
+  }
+  profitHtml += `</tbody></table>`;
+  document.getElementById("profitTable").innerHTML = profitHtml;
+
+  // แสดงสินค้าที่ยังไม่มีสูตร
+  let noRecipeNote = document.getElementById("noRecipeNote");
+  if (noRecipeNote) noRecipeNote.remove();
+  if (noRecipeProducts.length) {
+    const div = document.createElement("div");
+    div.id = "noRecipeNote";
+    div.style.cssText = "margin-top:12px;padding:12px 16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;";
+    div.innerHTML = `<strong style="color:#c2410c;">⚠️ สินค้าขายที่ยังไม่มีสูตร (${noRecipeProducts.length} รายการ)</strong>
+      <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">สินค้าเหล่านี้ไม่สามารถวิเคราะห์กำไรได้ ต้องสร้างสูตรก่อน</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        ${noRecipeProducts.map(p => `<span style="background:#ffedd5;border:1px solid #fed7aa;border-radius:99px;padding:4px 12px;font-size:13px;">${p.name}</span>`).join("")}
+      </div>`;
+    document.getElementById("profitTable").insertAdjacentElement("afterend", div);
+  }
+
+  runSimulation();
+}
+
+function runSimulation() {
+  const mult = parseFloat(document.getElementById("simMultiplier").value) || 1;
+  const costUp = parseFloat(document.getElementById("simCostUp").value) || 0;
+  const priceDown = parseFloat(document.getElementById("simPriceDown").value) || 0;
+  const days = ["mon","tue","wed","thu","fri","sat","sun"];
+  const saleProducts = D.products.filter(p => p.for_sale && p.active && D.recipes.some(r => r.product_id === p.id));
+
+  let simRevenue = 0, simCost = 0;
+  const rows = saleProducts.map(p => {
+    const f = D.forecast[p.id] || {};
+    const weekQty = Math.round(days.reduce((s, d) => s + (f[d] || 0), 0) * mult);
+    const origCost = productCost(p);
+    const cost = origCost * (1 + costUp / 100);
+    const price = (p.price_satang / 100) * (1 - priceDown / 100);
+    const revenue = price * weekQty;
+    const cogs = cost * weekQty;
+    simRevenue += revenue;
+    simCost += cogs;
+    return { name: p.name, qty: weekQty, revenue, profit: revenue - cogs };
+  }).filter(r => r.qty > 0).sort((a, b) => b.profit - a.profit);
+
+  document.getElementById("simTable").innerHTML = `<div class="kpi-row" style="margin-bottom:12px;">
+    <div class="kpi"><div class="label">รายรับ/สัปดาห์</div><div class="value">${fmtBaht(simRevenue)}</div></div>
+    <div class="kpi"><div class="label">กำไร/สัปดาห์</div><div class="value ${simRevenue - simCost >= 0 ? '' : 'danger'}">${fmtBaht(simRevenue - simCost)}</div></div>
+  </div>` +
+  `<table><thead><tr><th>เมนู</th><th>จำนวน</th><th>รายรับ</th><th>กำไร</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r.name}</td><td>${r.qty}</td><td>${fmtBaht(r.revenue)}</td><td class="${r.profit >= 0 ? 'profit-pos' : 'profit-neg'}">${fmtBaht(r.profit)}</td></tr>`).join("") +
+    `</tbody></table>`;
+}
+
+/* ========== EXCEL EXPORT ========== */
+function exportSheet(type) {
+  let wb = XLSX.utils.book_new();
+  const days = ["mon","tue","wed","thu","fri","sat","sun"];
+  const dayNames = ["จ.","อ.","พ.","พฤ.","ศ.","ส.","อา."];
+
+  if (type === "products" || type === "all") {
+    const data = D.products.map(p => ({
+      "ชื่อ": p.name, "รหัส": p.sku || "", "ประเภท": p.for_sale ? "สินค้าขาย" : "วัสดุ", "หน่วย": p.unit,
+      "ราคาขาย(฿)": p.price_satang / 100, "ต้นทุน(฿)": p.cost_satang / 100,
+      "กำไร(฿)": (p.price_satang - p.cost_satang) / 100,
+      "สต็อก": p.current_stock, "จุดสั่ง": p.reorder_point,
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), "สินค้า");
+  }
+
+  if (type === "ingredients" || type === "all") {
+    const data = D.ingredients.map(i => ({
+      "ชื่อ": i.name, "หน่วยสต็อก": i.unit_stock, "หน่วยซื้อ": i.unit_purchase,
+      "ต่อหน่วยซื้อ": i.qty_per_purchase, "ราคาซื้อ(฿)": i.purchase_price,
+      "ต้นทุน/หน่วยสต็อก(฿)": costPerUnit(i), "สต็อก": i.qty_in_stock, "แจ้งเตือน": i.qty_min_alert,
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), "วัตถุดิบ");
+  }
+
+  if (type === "recipes" || type === "all") {
+    const rows = [];
+    D.products.filter(p => p.for_sale).forEach(p => {
+      const lines = D.recipes.filter(r => r.product_id === p.id);
+      if (lines.length === 0) {
+        rows.push({ "เมนู": p.name, "วัตถุดิบ": "-", "จำนวน": "-", "หน่วย": "-", "ต้นทุน(฿)" : 0 });
+      } else {
+        lines.forEach(r => {
+          const ing = D.ingredients.find(i => i.id === r.ingredient_id);
+          rows.push({ "เมนู": p.name, "วัตถุดิบ": ing?.name ?? "?", "จำนวน": r.qty, "หน่วย": ing?.unit_stock ?? "", "ต้นทุน(฿)": ing ? costPerUnit(ing) * r.qty : 0 });
+        });
+      }
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "สูตรเมนู");
+  }
+
+  if (type === "forecast" || type === "all") {
+    const data = D.products.filter(p => p.for_sale).map(p => {
+      const f = D.forecast[p.id] || {};
+      const weekTotal = days.reduce((s, d) => s + (f[d] || 0), 0);
+      const cost = productCost(p);
+      return { "เมนู": p.name, ...Object.fromEntries(days.map((d, i) => [dayNames[i], f[d] || 0])),
+        "รวม/สัปดาห์": weekTotal, "ต้นทุน/แก้ว(฿)": cost, "ต้นทุน/สัปดาห์(฿)": cost * weekTotal };
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), "ทำนายยอดขาย");
+  }
+
+  if (type === "all" || !type) {
+    // Also add analysis sheet
+    const rows = D.products.filter(p => p.for_sale).map(p => {
+      const f = D.forecast[p.id] || {};
+      const weekQty = days.reduce((s, d) => s + (f[d] || 0), 0);
+      const cost = productCost(p);
+      const price = p.price_satang / 100;
+      return { "เมนู": p.name, "จำนวน/สัปดาห์": weekQty, "ราคาขาย(฿)": price,
+        "ต้นทุน(฿)": cost, "กำไร/แก้ว(฿)": price - cost,
+        "รายรับ(฿)": price * weekQty, "กำไรรวม(฿)": (price - cost) * weekQty,
+        "กำไร%": price > 0 ? Math.round((price - cost) / price * 100) : 0 };
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "วิเคราะห์กำไร");
+  }
+
+  XLSX.writeFile(wb, `workbook-${type}-${new Date().toISOString().slice(0,10)}.xlsx`);
+  showMsg(`📥 ส่งออก Excel (${type}) แล้ว`);
+}
+
+/* ========== SORT ========== */
+const sortState = {};
+function sortTable(tableKey, colIdx) {
+  const key = tableKey + "-" + colIdx;
+  sortState[key] = sortState[key] === "asc" ? "desc" : "asc";
+
+  if (tableKey === "products") {
+    const dir = sortState[key] === "asc" ? 1 : -1;
+    const getters = [
+      p => p.name, p => p.for_sale ? 0 : 1, p => p.unit, p => p.price_satang,
+      p => p.cost_satang, p => p.price_satang - p.cost_satang,
+      p => p.current_stock, p => p.reorder_point,
+      p => p.sku || '',
+    ];
+    D.products.sort((a, b) => {
+      const va = getters[colIdx](a), vb = getters[colIdx](b);
+      return typeof va === "string" ? va.localeCompare(vb) * dir : (va - vb) * dir;
+    });
+  } else if (tableKey === "ing") {
+    const dir = sortState[key] === "asc" ? 1 : -1;
+    const getters = [
+      i => i.name, i => i.unit_stock, i => i.unit_purchase, i => i.qty_per_purchase,
+      i => i.purchase_price, i => costPerUnit(i), i => i.qty_in_stock, i => i.qty_min_alert,
+    ];
+    D.ingredients.sort((a, b) => {
+      const va = getters[colIdx](a), vb = getters[colIdx](b);
+      return typeof va === "string" ? va.localeCompare(vb) * dir : (va - vb) * dir;
+    });
+  }
+  renderTab(currentTab);
+}
+
+/* ========== FETCH FROM SUPABASE SERVER ========== */
+const SB_URL = "https://ceflksvdwmvzmdzvgocx.supabase.co";
+const SB_KEY = "sb_publishable_GXzz8tHGOlMY5p5zO29yWg_E0QZpwed";
+
+function getSession() {
+  try {
+    const raw = localStorage.getItem("pos-web-session");
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+async function sbFetch(path) {
+  const session = getSession();
+  if (!session) throw new Error("ยังไม่ได้เข้าสู่ระบบ — กรุณาเข้าร้านในเว็บ POS ก่อน แล้วค่อยมากดปุ่มนี้");
+  const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    headers: {
+      apikey: SB_KEY,
+      Authorization: `Bearer ${session.accessToken}`,
+      "Content-Type": "application/json",
+    },
+  });
+  if (res.status === 401) throw new Error("เซสชันหมดอายุ — กรุณาเข้าร้านใหม่ในเว็บ POS แล้วกลับมากดปุ่มนี้อีกครั้ง");
+  if (!res.ok) throw new Error(`โหลดข้อมูลไม่สำเร็จ (${res.status})`);
+  return res.json();
+}
+
+async function fetchFromServer() {
+  const btn = document.getElementById("fetchBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ กำลังดึง...";
+  try {
+    // Fetch all tables in parallel
+    const [products, ingredients, recipeLines, productRecipes] = await Promise.all([
+      sbFetch("products?select=id,name,sku,unit,price_satang,cost_satang,current_stock,reorder_point,for_sale,active&order=name.asc"),
+      sbFetch("ingredients?select=id,name,unit_stock,unit_purchase,qty_per_purchase,purchase_price,qty_in_stock,qty_min_alert,cost_per_unit&order=name.asc"),
+      sbFetch("recipe_lines?select=*&order=menu_id.asc"),
+      sbFetch("product_recipes?select=*&order=product_id.asc"),
+    ]);
+
+    // Map products
+    D.products = products.map(p => ({
+      id: p.id, name: p.name, sku: p.sku ?? null, unit: p.unit, for_sale: p.for_sale, active: p.active,
+      price_satang: p.price_satang ?? 0, cost_satang: p.cost_satang ?? 0,
+      current_stock: p.current_stock ?? 0, reorder_point: p.reorder_point ?? 0,
+    }));
+
+    // Map ingredients
+    D.ingredients = ingredients.map(i => ({
+      id: i.id, name: i.name, unit_stock: i.unit_stock, unit_purchase: i.unit_purchase,
+      qty_per_purchase: i.qty_per_purchase ?? 1, purchase_price: i.purchase_price ?? 0,
+      qty_in_stock: i.qty_in_stock ?? 0, qty_min_alert: i.qty_min_alert ?? 0,
+      cost_per_unit: i.cost_per_unit ?? 0,
+    }));
+
+    // Map recipe_lines → D.recipes (ingredient-based recipes)
+    // recipe_lines: menu_id = product_id, ingredient_id = ingredient, qty_use, unit_use
+    D.recipes = [];
+    const ingMap = new Map(D.ingredients.map(i => [i.id, i]));
+
+    for (const line of recipeLines) {
+      if (line.ingredient_id && ingMap.has(line.ingredient_id)) {
+        D.recipes.push({
+          id: line.id,
+          product_id: line.menu_id,
+          ingredient_id: line.ingredient_id,
+          qty: line.qty_use ?? 0,
+          unit: line.unit_use || "ml",
+        });
+      }
+    }
+
+    // Also map product_recipes → D.recipes (supply-based recipes)
+    // product_recipes: product_id = menu, component_id = supply product, qty_use
+    for (const pr of productRecipes) {
+      if (pr.component_id && pr.qty_use > 0) {
+        D.recipes.push({
+          id: pr.id,
+          product_id: pr.product_id,
+          ingredient_id: pr.component_id,
+          qty: pr.qty_use ?? 0,
+          unit: pr.unit_use || "ชิ้น",
+        });
+      }
+    }
+
+    // Initialize forecast with empty values for sale products
+    D.forecast = D.forecast || {};
+    D.products.filter(p => p.for_sale && p.active).forEach(p => {
+      if (!D.forecast[p.id]) {
+        D.forecast[p.id] = { mon: 0, tue: 0, wed: 0, thu: 0, fri: 0, sat: 0, sun: 0 };
+      }
+    });
+
+    saveAll(true);
+    renderAll();
+    showMsg(`✅ ดึงข้อมูลสำเร็จ: ${D.products.length} สินค้า, ${D.ingredients.length} วัตถุดิบ, ${D.recipes.length} รายการสูตร`);
+  } catch (e) {
+    showMsg(`❌ ${e instanceof Error ? e.message : "ดึงข้อมูลไม่สำเร็จ"}`, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔄 ดึงจากเซิร์ฟเวอร์";
+  }
+}
+
+/* ========== INIT ========== */
+updateStatus();
+if (D.products.length === 0) {
+  // Show welcome message
+  document.getElementById("msgBox").textContent = "👋 ยินดีต้อนรับ — กดปุ่ม 🧪 สร้างข้อมูลทดสอบ เพื่อเริ่มต้น หรือเพิ่มสินค้า/วัตถุดิบด้วยตนเอง";
+  document.getElementById("msgBox").className = "msg ok";
+  document.getElementById("msgBox").classList.remove("hidden");
+}
+</script>
+
+<!-- Floating buttons -->
+<button onclick="fetchFromServer()" title="ดึงข้อมูลจากเซิร์ฟเวอร์" style="position:fixed;bottom:80px;right:20px;z-index:60;background:#1e40af;color:#fff;border:0;border-radius:50%;width:52px;height:52px;font-size:22px;cursor:pointer;box-shadow:0 4px 14px rgba(30,64,175,.4);">🔄</button>
+<button onclick="generateMockData()" title="สร้างข้อมูลทดสอบ" style="position:fixed;bottom:20px;right:20px;z-index:60;background:var(--accent);color:#fff;border:0;border-radius:50%;width:52px;height:52px;font-size:22px;cursor:pointer;box-shadow:0 4px 14px rgba(245,158,11,.4);">🧪</button>
+
+</body>
+</html>
